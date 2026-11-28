@@ -1,0 +1,16 @@
+.venv/
+.git/
+.pytest_cache/
+__pycache__/
+*.pyc
+*.rds
+*.db
+*.db-*
+.DS_Store
+R/
+data/
+figures/
+benchmarks/
+tests/
+Dockerfile
+REPORT.md

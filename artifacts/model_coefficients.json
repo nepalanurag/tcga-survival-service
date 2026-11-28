@@ -1,0 +1,50 @@
+{
+  "model_name": "tcga_brca_cox_ph",
+  "model_version": "2.0.0",
+  "formula": "Surv(time, event) ~ age + stage + er + pr + her2 + pam50 + sig_score",
+  "concordance": 0.81086823,
+  "concordance_se": 0.02734874,
+  "n_samples": 662,
+  "n_events": 67,
+  "coefficients": {
+    "age": 0.04273635,
+    "stageStage II": 0.38210396,
+    "stageStage III": 1.37584082,
+    "stageStage IV": 3.79144153,
+    "erPositive": -0.960803,
+    "prPositive": 0.07461966,
+    "her2Positive": 0.24466834,
+    "pam50Luminal B": -0.33655834,
+    "pam50Basal-like": 0.21376491,
+    "pam50HER2-enriched": 0.57435831,
+    "pam50Normal-like": 1.39202218,
+    "pam50Unknown": 0.39657468,
+    "sig_score": 0.13229323
+  },
+  "reference_levels": {
+    "stage": "Stage I",
+    "er": "Negative",
+    "pr": "Negative",
+    "her2": "Negative",
+    "pam50": "Luminal A"
+  },
+  "feature_ranges": {
+    "age": {
+      "min": 18,
+      "max": 100,
+      "default": 58
+    },
+    "sig_score": {
+      "min": -5,
+      "max": 5,
+      "default": 0
+    }
+  },
+  "allowed_categories": {
+    "stage": ["Stage I", "Stage II", "Stage III", "Stage IV"],
+    "er": ["Positive", "Negative"],
+    "pr": ["Positive", "Negative"],
+    "her2": ["Positive", "Negative"],
+    "pam50": ["Luminal A", "Luminal B", "Basal-like", "HER2-enriched", "Normal-like", "Unknown"]
+  }
+}

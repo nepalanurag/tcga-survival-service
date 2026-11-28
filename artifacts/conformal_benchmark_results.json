@@ -1,0 +1,171 @@
+{
+  "pam50_triage": {
+    "nominal_95": {
+      "nominal_coverage": 0.95,
+      "split_conformal_lac": {
+        "coverage_mean": 0.966,
+        "coverage_sd": 0.0291,
+        "set_size_mean": 2.2753,
+        "singleton_rate": 0.3019,
+        "error_reduction_pct": 71.22
+      },
+      "cross_conformal_5fold_lac": {
+        "coverage_mean": 0.973,
+        "coverage_sd": 0.0252,
+        "set_size_mean": 2.2837,
+        "singleton_rate": 0.2656,
+        "error_reduction_pct": 81.99
+      },
+      "raps_randomized": {
+        "coverage_mean": 0.9521,
+        "coverage_sd": 0.0388,
+        "set_size_mean": 2.3074,
+        "singleton_rate": 0.0995,
+        "error_reduction_pct": 82.99
+      }
+    },
+    "nominal_90": {
+      "nominal_coverage": 0.9,
+      "split_conformal_lac": {
+        "coverage_mean": 0.9186,
+        "coverage_sd": 0.0533,
+        "set_size_mean": 1.7112,
+        "singleton_rate": 0.5047,
+        "error_reduction_pct": 53.16
+      },
+      "cross_conformal_5fold_lac": {
+        "coverage_mean": 0.9265,
+        "coverage_sd": 0.0519,
+        "set_size_mean": 1.6553,
+        "singleton_rate": 0.5074,
+        "error_reduction_pct": 57.16
+      },
+      "raps_randomized": {
+        "coverage_mean": 0.913,
+        "coverage_sd": 0.0522,
+        "set_size_mean": 1.7321,
+        "singleton_rate": 0.3451,
+        "error_reduction_pct": 59.82
+      }
+    },
+    "nominal_80": {
+      "nominal_coverage": 0.8,
+      "split_conformal_lac": {
+        "coverage_mean": 0.8312,
+        "coverage_sd": 0.0579,
+        "set_size_mean": 1.2381,
+        "singleton_rate": 0.7851,
+        "error_reduction_pct": 24.48
+      },
+      "cross_conformal_5fold_lac": {
+        "coverage_mean": 0.8195,
+        "coverage_sd": 0.0547,
+        "set_size_mean": 1.1507,
+        "singleton_rate": 0.8516,
+        "error_reduction_pct": 19.27
+      },
+      "raps_randomized": {
+        "coverage_mean": 0.833,
+        "coverage_sd": 0.053,
+        "set_size_mean": 1.3014,
+        "singleton_rate": 0.7126,
+        "error_reduction_pct": 31.24
+      }
+    }
+  },
+  "cox_ipcw_conformal_lpb": {
+    "multiomic_662": {
+      "n_total": 662,
+      "n_events": 67,
+      "nominal_90": {
+        "target_coverage": 0.9,
+        "conditional_ipcw_conformal_lpb": {
+          "ipcw_coverage_mean": 0.9121,
+          "ipcw_coverage_sd": 0.0257,
+          "mean_lpb_months": 40.3
+        },
+        "marginal_km_ipcw_lpb": {
+          "ipcw_coverage_mean": 0.9115,
+          "ipcw_coverage_sd": 0.0248,
+          "mean_lpb_months": 40.57
+        },
+        "parametric_normal_lpb": {
+          "ipcw_coverage_mean": 0.9064,
+          "ipcw_coverage_sd": 0.0184,
+          "mean_lpb_months": 41.05
+        }
+      },
+      "nominal_95": {
+        "target_coverage": 0.95,
+        "conditional_ipcw_conformal_lpb": {
+          "ipcw_coverage_mean": 0.9627,
+          "ipcw_coverage_sd": 0.0173,
+          "mean_lpb_months": 23.55
+        },
+        "marginal_km_ipcw_lpb": {
+          "ipcw_coverage_mean": 0.962,
+          "ipcw_coverage_sd": 0.0169,
+          "mean_lpb_months": 23.8
+        },
+        "parametric_normal_lpb": {
+          "ipcw_coverage_mean": 0.9287,
+          "ipcw_coverage_sd": 0.0137,
+          "mean_lpb_months": 36.96
+        }
+      }
+    },
+    "full_clinical_927": {
+      "n_total": 927,
+      "n_events": 100,
+      "nominal_90": {
+        "target_coverage": 0.9,
+        "conditional_ipcw_conformal_lpb": {
+          "ipcw_coverage_mean": 0.9081,
+          "ipcw_coverage_sd": 0.0255,
+          "mean_lpb_months": 39.87
+        },
+        "marginal_km_ipcw_lpb": {
+          "ipcw_coverage_mean": 0.9028,
+          "ipcw_coverage_sd": 0.0243,
+          "mean_lpb_months": 40.77
+        },
+        "parametric_normal_lpb": {
+          "ipcw_coverage_mean": 0.896,
+          "ipcw_coverage_sd": 0.0198,
+          "mean_lpb_months": 41.49
+        }
+      },
+      "nominal_95": {
+        "target_coverage": 0.95,
+        "conditional_ipcw_conformal_lpb": {
+          "ipcw_coverage_mean": 0.958,
+          "ipcw_coverage_sd": 0.0185,
+          "mean_lpb_months": 25.36
+        },
+        "marginal_km_ipcw_lpb": {
+          "ipcw_coverage_mean": 0.9572,
+          "ipcw_coverage_sd": 0.0181,
+          "mean_lpb_months": 25.6
+        },
+        "parametric_normal_lpb": {
+          "ipcw_coverage_mean": 0.9197,
+          "ipcw_coverage_sd": 0.0145,
+          "mean_lpb_months": 37.53
+        }
+      }
+    }
+  },
+  "covariate_shift": {
+    "nominal_coverage": 0.9,
+    "n_valid_splits": 50,
+    "mean_ess_ratio": 0.3504,
+    "unweighted_conformal": {
+      "coverage_mean": 0.9458,
+      "coverage_sd": 0.0363
+    },
+    "weighted_conformal": {
+      "coverage_mean": 0.9497,
+      "coverage_sd": 0.0414
+    }
+  }
+}

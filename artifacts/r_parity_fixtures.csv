@@ -1,0 +1,6 @@
+"age","stage","er","pr","her2","pam50","sig_score","lp_r","surv_1yr_r","surv_3yr_r","surv_5yr_r","rmst_60_r"
+54,"Stage I","Positive","Positive","Negative","Luminal A",-0.8,1.31574521,0.99654285,0.98360006,0.96790109,59.22046783
+48,"Stage II","Negative","Negative","Negative","Basal-like",1.2,2.80596575,0.98474785,0.92924061,0.86520064,56.65937578
+62,"Stage III","Negative","Negative","Positive","HER2-enriched",0.5,4.91066806,0.8815242,0.5476493,0.30483509,39.5966165
+58,"Stage II","Positive","Positive","Negative","Unknown",0,2.37120384,0.99009874,0.95359855,0.91051741,57.80266979
+72,"Stage IV","Negative","Negative","Positive","Basal-like",1.8,7.5650201,0.16651849,0.0001917,5e-08,8.85131464

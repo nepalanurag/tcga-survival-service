@@ -1,0 +1,15 @@
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.DS_Store
+*.db
+*.db-*
+*.log
+.vercel
+.claude/
+.gemini/
+AGENTS.md
+CLAUDE.md
+data/raw/tcga_prepped_data.rds
+data/processed/*.rds

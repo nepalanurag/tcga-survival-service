@@ -1,0 +1,56 @@
+{
+  "training_cohort": {
+    "name": "TCGA-BRCA Multi-omic Subcohort (Complete Cases)",
+    "n": 662,
+    "events": 67,
+    "censored": 595,
+    "censoring_rate_pct": 89.88,
+    "median_followup_months": 28.48,
+    "km_survival_probabilities": {
+      "1_year": 0.9776,
+      "3_year": 0.9088,
+      "5_year": 0.8435
+    }
+  },
+  "covariate_distributions": {
+    "age": {
+      "mean": 58.24,
+      "sd": 13.09,
+      "median": 58,
+      "q25": 49,
+      "q75": 67
+    },
+    "stage_proportions": {
+      "Stage I": 0.1677,
+      "Stage II": 0.568,
+      "Stage III": 0.2538,
+      "Stage IV": 0.0106
+    },
+    "er_proportions": {
+      "Negative": 0.2236,
+      "Positive": 0.7764
+    },
+    "pr_proportions": {
+      "Negative": 0.3218,
+      "Positive": 0.6782
+    },
+    "her2_proportions": {
+      "Negative": 0.8218,
+      "Positive": 0.1782
+    },
+    "pam50_proportions": {
+      "Luminal A": 0.142,
+      "Luminal B": 0.0589,
+      "Basal-like": 0.0498,
+      "HER2-enriched": 0.0181,
+      "Normal-like": 0.0076,
+      "Unknown": 0.7236
+    },
+    "sig_score": {
+      "mean": -0.021,
+      "sd": 0.9913,
+      "min": -3.1765,
+      "max": 3.1691
+    }
+  }
+}
