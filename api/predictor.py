@@ -42,6 +42,21 @@ class SurvivalPredictor:
             cov_data = json.load(f)
             self.cov_features: List[str] = cov_data["features"]
             self.vcov: np.ndarray = np.array(cov_data["matrix"], dtype=float)
+            self.cov_var_times: Optional[np.ndarray] = (
+                np.array(cov_data["baseline_times"], dtype=float)
+                if "baseline_times" in cov_data
+                else None
+            )
+            self.cum_base_var: Optional[np.ndarray] = (
+                np.array(cov_data["cum_base_var"], dtype=float)
+                if "cum_base_var" in cov_data
+                else None
+            )
+            self.cum_xbar_dh0: Optional[np.ndarray] = (
+                np.array(cov_data["cum_xbar_dh0"], dtype=float)
+                if "cum_xbar_dh0" in cov_data
+                else None
+            )
 
         bh_path = os.path.join(self.artifacts_dir, "baseline_hazard.csv")
         times_list: List[float] = []
@@ -82,6 +97,19 @@ class SurvivalPredictor:
             censoring_probs_horizon=self.oof_g_60,
         )
         return cal
+
+    def get_variance_components_at(self, target_time: float) -> Tuple[float, np.ndarray]:
+        if (
+            self.cov_var_times is None
+            or self.cum_base_var is None
+            or self.cum_xbar_dh0 is None
+        ):
+            return 0.0, np.zeros(len(self.cov_features), dtype=float)
+        idx = np.where(self.cov_var_times <= target_time)[0]
+        if len(idx) == 0:
+            return 0.0, np.zeros(len(self.cov_features), dtype=float)
+        k = int(idx[-1])
+        return float(self.cum_base_var[k]), self.cum_xbar_dh0[k]
 
     def get_baseline_hazard_at(self, target_time: float) -> float:
         idx = np.where(self.baseline_times <= target_time)[0]
@@ -159,9 +187,19 @@ class SurvivalPredictor:
 
         for yrs, months in target_points:
             h0 = self.get_baseline_hazard_at(months)
-            surv_prob = math.exp(-h0 * hazard_ratio)
-            surv_upper = math.exp(-(h0 * math.exp(lp - 1.96 * se_lp)))
-            surv_lower = math.exp(-(h0 * math.exp(lp + 1.96 * se_lp)))
+            cumhaz = h0 * hazard_ratio
+            surv_prob = math.exp(-cumhaz)
+
+            if h0 > 0.0 and self.cum_base_var is not None and self.cum_xbar_dh0 is not None:
+                bvar, xbh0 = self.get_variance_components_at(months)
+                d_vec = x * h0 - xbh0
+                var_logH = max(0.0, (bvar + float(np.dot(d_vec, np.dot(self.vcov, d_vec)))) / (h0 * h0))
+                se_logH = math.sqrt(var_logH)
+                surv_lower = math.exp(-cumhaz * math.exp(1.96 * se_logH))
+                surv_upper = math.exp(-cumhaz * math.exp(-1.96 * se_logH))
+            else:
+                surv_upper = math.exp(-(h0 * math.exp(lp - 1.96 * se_lp)))
+                surv_lower = math.exp(-(h0 * math.exp(lp + 1.96 * se_lp)))
 
             surv_prob = max(0.0, min(1.0, surv_prob))
             surv_lower = max(0.0, min(surv_prob, surv_lower))
@@ -199,7 +237,7 @@ class SurvivalPredictor:
             )
             if math.isfinite(q_shifted):
                 q_eta = float(q_shifted)
-                lpb_months = max(0.0, min(60.0, rmst_60 - q_eta))
+                lpb_months = max(0.0, min(rmst_60, rmst_60 - q_eta))
             else:
                 mode = "abstained_out_of_support"
                 q_eta = 60.0

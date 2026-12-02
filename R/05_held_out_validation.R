@@ -34,18 +34,18 @@ thesis_sels <- lapply(thesis_files, function(f) {
 })
 
 # Metric calculation function
-eval_test <- function(test_time, test_event, lp, t_star = 60, base_surv_60 = NULL) {
+eval_test <- function(test_time, test_event, lp, pred_surv_60, t_star = 60) {
   # 1. Harrell C-index
   c_ind <- concordance(Surv(test_time, test_event) ~ I(-lp))$concordance
   
-  # 2. IPCW weights at t_star = 60 months
+  # 2. Left-continuous IPCW weights G(T_i-) at t_star = 60 months
   km_c <- survfit(Surv(test_time, 1 - test_event) ~ 1)
   get_G <- function(t_eval) {
-    s <- summary(km_c, times = t_eval, extend = TRUE)
+    s <- summary(km_c, times = pmax(t_eval, 0), extend = TRUE)
     pmax(s$surv, 0.01)
   }
   G_star <- get_G(t_star)
-  G_ti <- sapply(test_time, function(ti) get_G(ti))
+  G_ti <- sapply(pmax(test_time - 1e-6, 0), get_G)
   
   cases <- (test_time <= t_star & test_event == 1)
   controls <- (test_time > t_star)
@@ -60,15 +60,10 @@ eval_test <- function(test_time, test_event, lp, t_star = 60, base_surv_60 = NUL
   roc_obj <- suppressMessages(roc(y_bin[valid], lp[valid], weights = weights[valid], quiet = TRUE))
   auc_val <- as.numeric(auc(roc_obj))
   
-  # 4. Predicted Survival at 5 years
-  if (is.null(base_surv_60)) {
-    pred_surv <- exp(- exp(lp - mean(lp)) * 0.18)
-  } else {
-    pred_surv <- base_surv_60^exp(lp)
-  }
-  pred_surv <- pmin(pmax(pred_surv, 0.001), 0.999)
+  # 4. Predicted 5-year survival (bounded away from 0/1 extremes for numerical safety)
+  pred_surv <- pmin(pmax(pred_surv_60, 0.001), 0.999)
   
-  # 5. Brier Score at 5 years (IPCW)
+  # 5. Graf et al. (1999) IPCW Brier Score at 5 years
   pred_ev <- 1 - pred_surv
   bs_terms <- rep(0, length(test_time))
   bs_terms[cases] <- ((1 - pred_ev[cases])^2) / G_ti[cases]
@@ -102,15 +97,14 @@ for (s in 1:5) {
   train_df <- mo_sub[tr, ]
   test_df <- mo_sub[te, ]
   
-  # --- Model 1: Clinical Cox ---
+  # --- Model 1: Clinical Cox (uncentered reference="zero" matching centered=FALSE basehaz) ---
   fit_clin <- coxph(Surv(time, event) ~ age + stage + er + pr + her2, data = train_df)
-  lp_clin <- predict(fit_clin, newdata = test_df, type = "lp")
-  
+  lp_clin <- predict(fit_clin, newdata = test_df, reference = "zero", type = "lp")
   bh_clin <- basehaz(fit_clin, centered = FALSE)
   H0_60_clin <- tail(bh_clin$hazard[bh_clin$time <= 60], 1)
   if (length(H0_60_clin) == 0) H0_60_clin <- 0.05
-  S0_60_clin <- exp(-H0_60_clin)
-  m_clin <- eval_test(test_df$time, test_df$event, lp_clin, base_surv_60 = S0_60_clin)
+  p_clin_60 <- exp(-H0_60_clin * exp(lp_clin))
+  m_clin <- eval_test(test_df$time, test_df$event, lp_clin, pred_surv_60 = p_clin_60)
   
   # --- Model 2: Penalized Cox (Gene Groups + Clinical) ---
   mm_tr <- model.matrix(~ age + stage + er + pr + her2, data = train_df)[, -1]
@@ -126,8 +120,17 @@ for (s in 1:5) {
   X_te_all <- cbind(mm_te, X_ef_sub[te, top100])
   
   cv_pen <- cv.glmnet(X_tr_all, Surv(train_df$time, train_df$event), family = "cox", cox.ties = "efron", nfolds = 5)
-  lp_pen <- as.vector(predict(cv_pen, newx = X_te_all, s = "lambda.min"))
-  m_pen <- eval_test(test_df$time, test_df$event, lp_pen)
+  lp_pen_tr <- as.vector(predict(cv_pen, newx = X_tr_all, s = "lambda.min"))
+  lp_pen_te <- as.vector(predict(cv_pen, newx = X_te_all, s = "lambda.min"))
+  # Stabilized Breslow baseline at 60m (centered by median train LP to guard against L1 separation overflow)
+  shift_lp <- median(lp_pen_tr)
+  w_tr <- exp(pmin(pmax(lp_pen_tr - shift_lp, -30), 30))
+  ev_t <- sort(unique(train_df$time[train_df$event == 1 & train_df$time <= 60]))
+  H0_60_pen <- sum(sapply(ev_t, function(t_ev) {
+    sum(train_df$time == t_ev & train_df$event == 1) / sum(w_tr[train_df$time >= t_ev])
+  }))
+  p_pen_60 <- exp(-H0_60_pen * exp(pmin(pmax(lp_pen_te - shift_lp, -30), 30)))
+  m_pen <- eval_test(test_df$time, test_df$event, lp_pen_te, pred_surv_60 = p_pen_60)
   
   # --- Model 3: Bridge (Clinical + Thesis Signature) ---
   th_feats <- thesis_sels[[s]]
@@ -137,19 +140,20 @@ for (s in 1:5) {
   train_br <- data.frame(train_df, sig_score = as.vector(th_tr))
   test_br <- data.frame(test_df, sig_score = as.vector(th_te))
   fit_br <- coxph(Surv(time, event) ~ age + stage + er + pr + her2 + sig_score, data = train_br)
-  lp_br <- predict(fit_br, newdata = test_br, type = "lp")
-  
+  lp_br <- predict(fit_br, newdata = test_br, reference = "zero", type = "lp")
   bh_br <- basehaz(fit_br, centered = FALSE)
   H0_60_br <- tail(bh_br$hazard[bh_br$time <= 60], 1)
   if (length(H0_60_br) == 0) H0_60_br <- 0.05
-  S0_60_br <- exp(-H0_60_br)
-  m_br <- eval_test(test_df$time, test_df$event, lp_br, base_surv_60 = S0_60_br)
+  p_br_60 <- exp(-H0_60_br * exp(lp_br))
+  m_br <- eval_test(test_df$time, test_df$event, lp_br, pred_surv_60 = p_br_60)
   
-  # --- Model 4: Random Survival Forest ---
+  # --- Model 4: Random Survival Forest (native 60-month survival prediction) ---
   fit_rsf <- rfsrc(Surv(time, event) ~ age + stage + er + pr + her2 + sig_score, data = train_br, ntree = 100, splitrule = "logrank", seed = seed)
   pred_rsf <- predict(fit_rsf, newdata = test_br)
   lp_rsf <- pred_rsf$predicted
-  m_rsf <- eval_test(test_df$time, test_df$event, lp_rsf)
+  idx_rsf_60 <- max(which(pred_rsf$time.interest <= 60))
+  p_rsf_60 <- pred_rsf$survival[, idx_rsf_60]
+  m_rsf <- eval_test(test_df$time, test_df$event, lp_rsf, pred_surv_60 = p_rsf_60)
   
   cat(sprintf("Split %d (Seed %d):\n", s, seed))
   cat(sprintf("  Clinical:   C = %.4f | AUC = %.4f | Brier = %.4f | CalibDiff = %+.4f\n",

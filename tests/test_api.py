@@ -20,6 +20,7 @@ def test_health_returns_200():
     assert "training_cohort" in data
     assert data["training_cohort"]["n"] == 662
     assert data["training_cohort"]["events"] == 67
+    assert data["training_cohort"]["stage_km_benchmarks"]["Stage IV"]["60"] == 0.27
 
 
 def test_valid_prediction_returns_200_and_decreasing_probabilities():

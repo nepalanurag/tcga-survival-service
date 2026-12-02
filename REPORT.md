@@ -135,55 +135,55 @@ The thesis ER-status multi-omic signature achieves a high concordance (held-out 
 
 ## Held-Out Validation Across 5 Splits
 
-The five splits used the exact same split discipline as the thesis TCGA work: 70% train / 30% test with stratified event sampling, computing all feature screening and tuning solely on training data.
+The five splits used the exact same 70% train / 30% test stratified event sampling discipline as the ER classification splits, computing all feature screening, signature standardization, and Cox / Breslow / RSF fitting strictly on training data. Cox predictions use uncentered linear predictors (`reference = "zero"`) paired with `basehaz(..., centered = FALSE)`, `Penalized_Cox` uses median-centered Breslow hazard estimation, and `RSF` uses native 60-month survival forest curves.
 
 ### Per-Split Performance Table
 
 | Model | Split | Seed | C-Index | 5-Year AUC | Observed 5-Yr KM | Mean Pred 5-Yr Surv | 5-Yr Calib Diff | 5-Year Brier Score |
 | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
-| **Clinical Cox** | 1 | 20260924 | 0.7396 | 0.7001 | 0.7941 | 0.9850 | +0.2009 | 0.1949 |
-| | 2 | 20260925 | 0.8183 | 0.8604 | 0.7941 | 0.9847 | +0.1906 | 0.1818 |
-| | 3 | 20260926 | 0.8061 | 0.8054 | 0.8674 | 0.9880 | +0.1206 | 0.1259 |
-| | 4 | 20260927 | 0.7854 | 0.7507 | 0.8752 | 0.9874 | +0.1122 | 0.1113 |
-| | 5 | 20260928 | 0.8056 | 0.7913 | 0.8548 | 0.9847 | +0.1299 | 0.1336 |
-| **Penalized Cox** | 1 | 20260924 | 0.6071 | 0.6268 | 0.7941 | 0.5491 | -0.2450 | 0.3648 |
-| | 2 | 20260925 | 0.7264 | 0.7097 | 0.7941 | 0.4896 | -0.3045 | 0.4486 |
-| | 3 | 20260926 | 0.5663 | 0.6297 | 0.8674 | 0.5650 | -0.3024 | 0.3384 |
-| | 4 | 20260927 | 0.6445 | 0.6523 | 0.8752 | 0.5330 | -0.3422 | 0.4054 |
-| | 5 | 20260928 | 0.7153 | 0.6746 | 0.8548 | 0.5412 | -0.3136 | 0.4382 |
-| **Bridge (Thesis)** | 1 | 20260924 | 0.7218 | 0.7051 | 0.7941 | 0.9819 | +0.1978 | 0.1901 |
-| | 2 | 20260925 | 0.8079 | 0.8333 | 0.7941 | 0.9847 | +0.1906 | 0.1836 |
-| | 3 | 20260926 | 0.8038 | 0.8003 | 0.8674 | 0.9877 | +0.1203 | 0.1255 |
-| | 4 | 20260927 | 0.7952 | 0.7604 | 0.8752 | 0.9864 | +0.1112 | 0.1101 |
-| | 5 | 20260928 | 0.8008 | 0.7873 | 0.8548 | 0.9849 | +0.1301 | 0.1338 |
-| **Random Survival Forest** | 1 | 20260924 | 0.7869 | 0.7635 | 0.7941 | 0.7760 | -0.0181 | 0.2227 |
-| | 2 | 20260925 | 0.7588 | 0.7528 | 0.7941 | 0.7085 | -0.0856 | 0.2389 |
-| | 3 | 20260926 | 0.8480 | 0.8703 | 0.8674 | 0.7330 | -0.1344 | 0.2125 |
-| | 4 | 20260927 | 0.7943 | 0.8008 | 0.8752 | 0.7037 | -0.1715 | 0.2235 |
-| | 5 | 20260928 | 0.7679 | 0.7492 | 0.8548 | 0.7527 | -0.1021 | 0.1871 |
+| **Clinical Cox** | 1 | 20260924 | 0.7396 | 0.7001 | 0.7871 | 0.8503 | +0.0631 | 0.1759 |
+| | 2 | 20260925 | 0.8183 | 0.8604 | 0.7944 | 0.8395 | +0.0450 | 0.1194 |
+| | 3 | 20260926 | 0.8061 | 0.8054 | 0.8649 | 0.8307 | -0.0342 | 0.0944 |
+| | 4 | 20260927 | 0.7854 | 0.7507 | 0.8719 | 0.8146 | -0.0572 | 0.1007 |
+| | 5 | 20260928 | 0.8056 | 0.7913 | 0.8573 | 0.8300 | -0.0273 | 0.1051 |
+| **Penalized Cox** | 1 | 20260924 | 0.6071 | 0.6268 | 0.7871 | 0.8225 | +0.0354 | 0.1859 |
+| | 2 | 20260925 | 0.7264 | 0.7097 | 0.7944 | 0.8780 | +0.0836 | 0.1750 |
+| | 3 | 20260926 | 0.5663 | 0.6297 | 0.8649 | 0.7606 | -0.1042 | 0.1723 |
+| | 4 | 20260927 | 0.6445 | 0.6523 | 0.8719 | 0.7467 | -0.1252 | 0.2978 |
+| | 5 | 20260928 | 0.7153 | 0.6746 | 0.8573 | 0.7866 | -0.0707 | 0.3069 |
+| **Bridge (Thesis)** | 1 | 20260924 | 0.7218 | 0.7051 | 0.7871 | 0.8482 | +0.0611 | 0.1833 |
+| | 2 | 20260925 | 0.8079 | 0.8333 | 0.7944 | 0.8396 | +0.0451 | 0.1202 |
+| | 3 | 20260926 | 0.8038 | 0.8003 | 0.8649 | 0.8316 | -0.0332 | 0.0933 |
+| | 4 | 20260927 | 0.7952 | 0.7604 | 0.8719 | 0.8151 | -0.0568 | 0.1026 |
+| | 5 | 20260928 | 0.8008 | 0.7873 | 0.8573 | 0.8295 | -0.0278 | 0.1052 |
+| **Random Survival Forest** | 1 | 20260924 | 0.7869 | 0.7635 | 0.7871 | 0.8420 | +0.0548 | 0.1587 |
+| | 2 | 20260925 | 0.7588 | 0.7528 | 0.7944 | 0.8515 | +0.0571 | 0.1463 |
+| | 3 | 20260926 | 0.8480 | 0.8703 | 0.8649 | 0.8287 | -0.0362 | 0.0926 |
+| | 4 | 20260927 | 0.7943 | 0.8008 | 0.8719 | 0.8202 | -0.0516 | 0.0955 |
+| | 5 | 20260928 | 0.7679 | 0.7492 | 0.8573 | 0.8140 | -0.0433 | 0.1185 |
 
 ### Summary Comparison Table (Mean across 5 Splits)
 
-| Model | Held-Out C-Index (Mean ± SD) | 5-Year AUC (Mean ± SD) | 5-Year Brier Score (Mean ± SD) | 5-Year Calibration Diff (Mean ± SD) |
+| Model | Held-Out C-Index (Mean +/- SD) | 5-Year AUC (Mean +/- SD) | 5-Year Brier Score (Mean +/- SD) | 5-Year Calibration Diff (Mean +/- SD) |
 | :--- | :---: | :---: | :---: | :---: |
-| **Clinical Cox** | **0.7910 ± 0.0311** | 0.7816 ± 0.0601 | **0.1495 ± 0.0367** | +0.1508 ± 0.0416 |
-| **Random Survival Forest** | **0.7912 ± 0.0348** | **0.7873 ± 0.0507** | 0.2169 ± 0.0192 | **-0.1023 ± 0.0574** |
-| **Bridge (Clinical + Thesis Sig)** | 0.7859 ± 0.0361 | 0.7773 ± 0.0481 | 0.1486 ± 0.0360 | +0.1500 ± 0.0410 |
-| **Penalized Cox (Gene Groups)** | 0.6519 ± 0.0688 | 0.6586 ± 0.0345 | 0.3991 ± 0.0471 | -0.3015 ± 0.0354 |
+| **Clinical Cox** | **0.7910 +/- 0.0311** | 0.7816 +/- 0.0601 | **0.1191 +/- 0.0331** | **-0.0021 +/- 0.0528** |
+| **Random Survival Forest** | **0.7912 +/- 0.0348** | **0.7873 +/- 0.0507** | 0.1223 +/- 0.0296 | -0.0038 +/- 0.0549 |
+| **Bridge (Clinical + Thesis Sig)** | 0.7859 +/- 0.0361 | 0.7773 +/- 0.0481 | 0.1209 +/- 0.0362 | -0.0023 +/- 0.0521 |
+| **Penalized Cox (Gene Groups)** | 0.6519 +/- 0.0688 | 0.6586 +/- 0.0345 | 0.2276 +/- 0.0685 | -0.0362 +/- 0.0911 |
 
-All held-out C-indices remained above 0.50 (minimum 0.5663 in Penalized Cox Split 3; Clinical Cox held-out C-index ranged from 0.7396 to 0.8183 across splits).
+All Clinical Cox, Bridge, and RSF held-out C-indices ranged cleanly from `0.7218` to `0.8480` with near-zero 5-year mean calibration bias (`-0.0021` to `-0.0038` against `0.8351` observed KM survival). In contrast, `Penalized Cox` dropped to `0.6519` C-index and `0.2276` Brier score: screening 100 multi-omic features on `~463` training samples with only `~47` events (`89.9%` censoring) puts 107 variables into L1 Cox (`EPV < 0.5`), triggering `glmnet` separation warnings (`maxit = 100000`) and shrinking clinical covariates.
 
 ## Production Artifact Export
 
-The fitted Cox proportional hazards model (`v2.0.0`), 5-fold stratified OOF calibration residuals, baseline training covariate matrix, R-to-Python parity fixtures, and named PAM50 multi-omic expression subset were exported as language-agnostic artifacts:
-1. `artifacts/model_coefficients.json`: Feature names, reference baseline categories, feature validation boundaries, and parameter estimates (8-digit JSON precision).
+The served Cox proportional hazards model (`v2.0.0`, unstratified specification `Surv(time, event) ~ age + stage + er + pr + her2 + pam50 + sig_score` on `n = 662`, 67 events), 5-fold stratified OOF calibration residuals (with fold-internal `sig_score` standardization), baseline training covariate matrix, R-to-Python parity fixtures, and named PAM50 multi-omic expression subset were exported as standalone artifacts:
+1. `artifacts/model_coefficients.json`: Feature names, reference baseline categories, feature validation boundaries, and parameter estimates (8-digit JSON precision). Note on proportional hazards: the served unstratified model keeps `stage` and `pr` as explicit covariates (`cox.zph` global `chisq = 25.17, df = 13, p = 0.022`, `stage p = 0.088`), complementing the stratified clinical sensitivity model in `R/02` (`p = 0.428`). One clinical record (`TCGA-OL-A66H`) with missing raw age was median-imputed to `58` years in `R/00`.
 2. `artifacts/baseline_hazard.csv`: Discrete step function $H_0(t)$ across 561 observed timepoints.
-3. `artifacts/covariance_matrix.json`: $13 \times 13$ variance-covariance matrix $V = \text{vcov}(\hat{\beta})$ for parameter CI calculation.
-4. `artifacts/oof_cox_calibration.csv`: 5-fold stratified out-of-fold R Cox predictions (`1589` total rows: `662` multi-omic + `927` complete clinical cases), including exact step-integrated 60-month RMST (`T_pred_60_rmst`) and 5-fold OOF conditional Cox censoring probabilities (`G_cond_trunc` `[0.122247, 1.0]` and `G_cond_60` `[0.072647, 1.0]`).
+3. `artifacts/covariance_matrix.json`: $13 \times 13$ variance-covariance matrix $V = \text{vcov}(\hat{\beta})$ plus Tsiatis/Therneau-Grambsch baseline hazard variance `cum_base_var` and cumulative risk-weighted covariate integral `cum_xbar_dh0` for exact `survfit(..., conf.type = "log-log")` 95% survival CIs.
+4. `artifacts/oof_cox_calibration.csv`: 5-fold stratified out-of-fold R Cox predictions (`1589` total rows: `662` multi-omic + `927` complete clinical cases), including exact step-integrated 60-month RMST (`T_pred_60_rmst`) and 5-fold OOF conditional Cox censoring probabilities (`G_cond_trunc` `[0.122247, 1.0]` and `G_cond_60` `[0.072647, 1.0]`). Mean OOF predicted 5-year survival is `0.8323` vs `0.8435` observed KM (`multiomic_662`) and `0.8267` vs `0.8383` (`full_clinical_927`).
 5. `artifacts/training_covariate_matrix.csv`: $662 \times 13$ encoded training covariate matrix aligned row-for-row with `multiomic_662` OOF residuals for live density-ratio drift weighting.
-6. `artifacts/r_parity_fixtures.csv`: 5 reference profiles evaluated directly via `survival::survfit` (`max diff < 1e-6` vs manual step equation in R, verified `< 1e-3` against Python `SurvivalPredictor`).
-7. `artifacts/pam50_triage_artifact.json`: Leak-free 5-fold Cross-Conformal (`CrossConformalClassifier`) ensemble of `StandardScaler + LogisticRegression` models (`n_oof_calibration = 179`, 5 `fold_models`, `cv_lac_q_hats`) trained/calibrated on `data/processed/tcga_pam50_expression_213.csv` (50 named HUGO genes including 14 canonical PAM50 genes).
-8. `artifacts/training_cohort_summary.json` & `artifacts/model_metadata.json`.
+6. `artifacts/r_parity_fixtures.csv`: 5 reference profiles evaluated directly via `survival::survfit(..., conf.type = "log-log")` (`max diff < 1e-6` in R for survival probabilities and 95% CI bounds; verified `< 1e-3` against Python `SurvivalPredictor`).
+7. `artifacts/pam50_triage_artifact.json`: Leak-free 5-fold Cross-Conformal (`CrossConformalClassifier`) ensemble of `StandardScaler + LogisticRegression` models (`n_oof_calibration = 179`, 5 `fold_models`, `cv_lac_q_hats`) trained/calibrated on `data/processed/tcga_pam50_expression_213.csv` (50 named HUGO genes: 14 canonical PAM50 genes present in the variance-filtered thesis matrix plus 36 highest-variance transcripts).
+8. `artifacts/training_cohort_summary.json` (including primary-cohort `stage_km_benchmarks`) & `artifacts/model_metadata.json` (`mean_held_out_c_index = 0.791`, `mean_held_out_5yr_auc = 0.7816`, `mean_held_out_5yr_brier = 0.1191`).
 
 ## Conformal Risk Control & Uncertainty Calibration (50 Monte Carlo Splits)
 
@@ -280,7 +280,7 @@ Under heavy Stage IV older-age shift (`total_logged_requests: 25`, `96.0%` Stage
 1. **Deployment Configuration**: `Dockerfile` packages the Python serving stack with `DRIFT_DB_PATH=/tmp/tcga_survival_drift.db`, and `vercel.json` / `.vercelignore` configure `@vercel/python` routing for serverless FastAPI execution.
 2. **Kaplan-Meier Figures**: Generated using base R `survival` plotting routines with 95% confidence bounds.
 3. **PAM50 Sparse Subtype (`Normal-like`, `n = 5`)**: In `80%` dev splits, `Normal-like` has `4` samples, causing scikit-learn's `StratifiedKFold(n_splits=5)` minimum-class-count warning and monotone likelihood separation on one sparse Cox OOF fold (`lp_oof` min `-13.04`, bounded `RMST_60` `[12.18, 60.0]`); it is excluded from expression covariate-shift splits.
-4. **Automated Tests (`22/22 passed` + R cohort check)**: `Rscript tests/test_cohort_reproducibility.R` reproduced `N = 1083, Events = 151, Censored = 932 (86.06%)`; `PYTHONPATH=. .venv/bin/pytest -v tests/` passed all 22 tests covering R-to-Python Cox/RMST parity (`test_r_python_parity.py`), API routes/validation (`test_api.py`), conditional IPCW bounds, 5-fold Cross-Conformal triage, Stage IV abstention, SQLite persistence, and `/feedback` ACI (`test_conformal_guarantees.py`).
+4. **Automated Tests (`22/22 passed` + R cohort check)**: `Rscript tests/test_cohort_reproducibility.R` reproduced `N = 1083, Events = 151, Censored = 932 (86.06%)`; `PYTHONPATH=. .venv/bin/pytest -v tests/` passed all 22 tests covering R-to-Python Cox/RMST/log-log 95% CI parity (`test_r_python_parity.py`), API routes/validation (`test_api.py`), conditional IPCW bounds (`alpha = 0.20, 0.10, 0.05`), 5-fold Cross-Conformal triage, Stage IV abstention, SQLite persistence, and `/feedback` ACI (`test_conformal_guarantees.py`).
 
 ## Software Environment
 

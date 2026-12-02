@@ -3,13 +3,13 @@
   "version": "2.0.0",
   "task": "Uncertainty-Calibrated Overall Survival & PAM50 Triage in TCGA-BRCA",
   "framework": "FastAPI + R survival/glmnet export + pure-NumPy Conformal Risk Control",
-  "model_type": "Cox Proportional Hazards + IPCW Conformal LPB + RAPS PAM50 Triage",
-  "training_date": "2026-11-28",
+  "model_type": "Cox Proportional Hazards + Conditional-IPCW Conformal LPB + 5-fold Cross-Conformal PAM50 Triage",
+  "training_date": "2026-12-01",
   "disclaimer": "Research prototype on public TCGA data only. Not a clinical tool. Not for medical diagnosis or treatment planning.",
   "features": ["age", "stageStage II", "stageStage III", "stageStage IV", "erPositive", "prPositive", "her2Positive", "pam50Luminal B", "pam50Basal-like", "pam50HER2-enriched", "pam50Normal-like", "pam50Unknown", "sig_score"],
   "performance": {
     "mean_held_out_c_index": 0.791,
     "mean_held_out_5yr_auc": 0.7816,
-    "mean_held_out_5yr_brier": 0.1495
+    "mean_held_out_5yr_brier": 0.1191
   }
 }

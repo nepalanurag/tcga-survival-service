@@ -83,6 +83,7 @@ df_serv <- data.frame(
   her2 = mo$her2[complete_idx],
   pam50 = pam_fac[complete_idx],
   sig_score = sig_score[complete_idx],
+  sig_raw = sig_score_raw[complete_idx],
   stringsAsFactors = TRUE
 )
 
@@ -97,6 +98,11 @@ fit_serv <- coxph(
 sum_serv <- summary(fit_serv)
 cat("Fitted production model concordance:", round(sum_serv$concordance["C"], 4), "\n")
 
+# Exact Tsiatis/Therneau-Grambsch baseline hazard variance & risk-weighted xbar cumulative integral
+X_tr_mat <- fit_serv$x
+beta_hat <- coef(fit_serv)
+w_tr_vec <- exp(as.vector(X_tr_mat %*% beta_hat))
+
 # 1. Export Baseline Hazard to CSV (higher precision for R-Python parity)
 bh <- basehaz(fit_serv, centered = FALSE)
 bh_export <- data.frame(
@@ -105,6 +111,28 @@ bh_export <- data.frame(
 )
 write.csv(bh_export, "artifacts/baseline_hazard.csv", row.names = FALSE)
 cat("Saved artifacts/baseline_hazard.csv (", nrow(bh_export), " rows)\n", sep = "")
+
+n_bh <- nrow(bh)
+n_p <- ncol(X_tr_mat)
+cum_base_var <- numeric(n_bh)
+cum_xbar_dh0 <- matrix(0, nrow = n_bh, ncol = n_p)
+running_var <- 0.0
+running_xbar <- numeric(n_p)
+
+for (i in seq_len(n_bh)) {
+  ti <- bh$time[i]
+  di <- sum(df_serv$time == ti & df_serv$event == 1)
+  if (di > 0) {
+    in_risk <- df_serv$time >= ti
+    s0 <- sum(w_tr_vec[in_risk])
+    dh0 <- if (i == 1) bh$hazard[1] else (bh$hazard[i] - bh$hazard[i - 1])
+    xbar_i <- as.vector(colSums(X_tr_mat[in_risk, , drop = FALSE] * w_tr_vec[in_risk]) / s0)
+    running_var <- running_var + di / (s0^2)
+    running_xbar <- running_xbar + dh0 * xbar_i
+  }
+  cum_base_var[i] <- running_var
+  cum_xbar_dh0[i, ] <- running_xbar
+}
 
 # 2. Export Model Coefficients to JSON
 coef_list <- as.list(coef(fit_serv))
@@ -141,20 +169,23 @@ coef_artifact <- list(
 write(toJSON(coef_artifact, pretty = TRUE, auto_unbox = TRUE, digits = 8), "artifacts/model_coefficients.json")
 cat("Saved artifacts/model_coefficients.json\n")
 
-# 3. Export Covariance Matrix to JSON
+# 3. Export Covariance Matrix & Exact survfit Variance Components to JSON
 cov_artifact <- list(
   features = colnames(vcov_mat),
-  matrix = unname(as.data.frame(vcov_mat))
+  matrix = unname(as.data.frame(vcov_mat)),
+  baseline_times = round(bh$time, 6),
+  cum_base_var = cum_base_var,
+  cum_xbar_dh0 = unname(as.data.frame(cum_xbar_dh0))
 )
 write(toJSON(cov_artifact, pretty = TRUE, digits = 10), "artifacts/covariance_matrix.json")
-cat("Saved artifacts/covariance_matrix.json\n")
+cat("Saved artifacts/covariance_matrix.json (with exact Tsiatis/survfit variance components)\n")
 
 # 4. Export Training Covariate Design Matrix (N = 662 x 13) for live drift density ratios
 design_mat <- as.data.frame(fit_serv$x)
 write.csv(design_mat, "artifacts/training_covariate_matrix.csv", row.names = FALSE)
 cat("Saved artifacts/training_covariate_matrix.csv (", nrow(design_mat), " x ", ncol(design_mat), ")\n", sep = "")
 
-# 5. Export R-to-Python Parity Fixtures directly from survival::survfit
+# 5. Export R-to-Python Parity Fixtures directly from survival::survfit (including log-log 95% CIs)
 parity_profiles <- data.frame(
   age = c(54.0, 48.0, 62.0, 58.0, 72.0),
   stage = factor(c("Stage I", "Stage II", "Stage III", "Stage II", "Stage IV"), levels = levels(df_serv$stage)),
@@ -169,22 +200,49 @@ lp_par <- predict(fit_serv, newdata = parity_profiles, reference = "zero", type 
 s_par <- compute_surv_at_times(bh$time, bh$hazard, lp_par, c(12, 36, 60))
 rmst_par <- compute_step_rmst(bh$time, bh$hazard, lp_par, 60.0)
 
-# Compare against direct survfit at 12, 36, 60m to guarantee R reference accuracy
-sf_direct <- survfit(fit_serv, newdata = parity_profiles)
+# Verify exact parity vs direct survfit (survival probs and log-log 95% CIs)
+sf_direct <- survfit(fit_serv, newdata = parity_profiles, conf.type = "log-log")
 sf_sum <- summary(sf_direct, times = c(12, 36, 60), extend = TRUE)
-# sf_sum$surv has dims [times x profiles]
 stopifnot(max(abs(t(sf_sum$surv) - s_par)) < 1e-6)
+
+X_par <- model.matrix(~ age + stage + er + pr + her2 + pam50 + sig_score, data = parity_profiles)[, -1, drop = FALSE]
+ci_low <- matrix(NA_real_, nrow = nrow(parity_profiles), ncol = 3)
+ci_up <- matrix(NA_real_, nrow = nrow(parity_profiles), ncol = 3)
+for (ti_idx in seq_len(3)) {
+  t_val <- c(12, 36, 60)[ti_idx]
+  idx_bh <- tail(which(bh$time <= t_val), 1)
+  h0 <- bh$hazard[idx_bh]
+  bvar <- cum_base_var[idx_bh]
+  xbh0 <- cum_xbar_dh0[idx_bh, ]
+  for (j in seq_len(nrow(parity_profiles))) {
+    xj <- X_par[j, ]
+    hr <- exp(lp_par[j])
+    d_vec <- xj * h0 - xbh0
+    se_logH <- sqrt(max(0.0, (bvar + as.numeric(t(d_vec) %*% vcov_mat %*% d_vec)) / (h0^2)))
+    z_crit <- qnorm(0.975)
+    ci_low[j, ti_idx] <- exp(-h0 * hr * exp(z_crit * se_logH))
+    ci_up[j, ti_idx] <- exp(-h0 * hr * exp(-z_crit * se_logH))
+  }
+}
+stopifnot(max(abs(t(sf_sum$lower) - ci_low), na.rm = TRUE) < 1e-6)
+stopifnot(max(abs(t(sf_sum$upper) - ci_up), na.rm = TRUE) < 1e-6)
 
 parity_df <- cbind(
   parity_profiles,
   lp_r = round(lp_par, 8),
   surv_1yr_r = round(s_par[, 1], 8),
+  surv_1yr_low_r = round(ci_low[, 1], 8),
+  surv_1yr_up_r = round(ci_up[, 1], 8),
   surv_3yr_r = round(s_par[, 2], 8),
+  surv_3yr_low_r = round(ci_low[, 2], 8),
+  surv_3yr_up_r = round(ci_up[, 2], 8),
   surv_5yr_r = round(s_par[, 3], 8),
+  surv_5yr_low_r = round(ci_low[, 3], 8),
+  surv_5yr_up_r = round(ci_up[, 3], 8),
   rmst_60_r = round(rmst_par, 8)
 )
 write.csv(parity_df, "artifacts/r_parity_fixtures.csv", row.names = FALSE)
-cat("Saved artifacts/r_parity_fixtures.csv (verified max diff vs survfit < 1e-6)\n")
+cat("Saved artifacts/r_parity_fixtures.csv (verified max diff vs survfit surv + CIs < 1e-6)\n")
 
 # 6. Compute & Export 5-Fold Stratified Out-Of-Fold Cox Predictions for IPCW Conformal Calibration
 set.seed(20260924)
@@ -209,11 +267,20 @@ run_oof_cox <- function(df_in, formula_str, cohort_name) {
   for (k in 1:5) {
     tr_idx <- which(folds != k)
     te_idx <- which(folds == k)
-    fit_k <- coxph(f_obj, data = df_in[tr_idx, ])
+    df_tr <- df_in[tr_idx, ]
+    df_te <- df_in[te_idx, ]
+    if ("sig_raw" %in% names(df_in)) {
+      mu_sig <- mean(df_tr$sig_raw)
+      sd_sig <- sd(df_tr$sig_raw)
+      if (!is.finite(sd_sig) || sd_sig <= 0) sd_sig <- 1.0
+      df_tr$sig_score <- (df_tr$sig_raw - mu_sig) / sd_sig
+      df_te$sig_score <- (df_te$sig_raw - mu_sig) / sd_sig
+    }
+    fit_k <- coxph(f_obj, data = df_tr)
     bh_k <- basehaz(fit_k, centered = FALSE)
 
     # Safe uncentered prediction handling zero/NA coefficients for rare levels
-    mm_te <- model.matrix(f_obj, data = df_in[te_idx, ])[, -1, drop = FALSE]
+    mm_te <- model.matrix(f_obj, data = df_te)[, -1, drop = FALSE]
     beta_k <- coef(fit_k)
     beta_k[is.na(beta_k)] <- 0.0
     lp_k <- as.vector(mm_te %*% beta_k)
@@ -223,9 +290,9 @@ run_oof_cox <- function(df_in, formula_str, cohort_name) {
     rmst_oof[te_idx] <- compute_step_rmst(bh_k$time, bh_k$hazard, lp_k, 60.0)
 
     # Conditional censoring Cox model G(t | X) fit strictly on train fold
-    fit_cens <- coxph(f_cens, data = df_in[tr_idx, ])
+    fit_cens <- coxph(f_cens, data = df_tr)
     bh_c <- basehaz(fit_cens, centered = FALSE)
-    mm_c <- model.matrix(f_cens, data = df_in[te_idx, ])[, -1, drop = FALSE]
+    mm_c <- model.matrix(f_cens, data = df_te)[, -1, drop = FALSE]
     beta_c <- coef(fit_cens)
     beta_c[is.na(beta_c)] <- 0.0
     lp_c <- as.vector(mm_c %*% beta_c)
@@ -302,11 +369,23 @@ pam_expr_df <- data.frame(
 write.csv(pam_expr_df, "data/processed/tcga_pam50_expression_213.csv", row.names = FALSE)
 cat("Saved data/processed/tcga_pam50_expression_213.csv (", nrow(pam_expr_df), " rows x ", length(selected_50_genes), " named genes, including ", length(present_pam50), " canonical PAM50 genes)\n", sep = "")
 
-# 8. Export Training Cohort Summary JSON
+# 8. Export Training Cohort Summary & Stage KM Benchmarks JSON
 km_tr <- survfit(Surv(time, event) ~ 1, data = df_serv)
 km_s <- summary(km_tr, times = c(12, 36, 60))
 km_fu <- survfit(Surv(time, 1 - event) ~ 1, data = df_serv)
 med_fu <- unname(summary(km_fu)$table["median"])
+
+# Stage-specific KM survival on primary clinical cohort (N = 1059 non-missing stage)
+stage_km_list <- list()
+for (st_lev in c("Stage I", "Stage II", "Stage III", "Stage IV")) {
+  sub_st <- full_clin[!is.na(full_clin$stage) & full_clin$stage == st_lev, ]
+  km_st <- summary(survfit(Surv(time, event) ~ 1, data = sub_st), times = c(12, 36, 60), extend = TRUE)
+  stage_km_list[[st_lev]] <- list(
+    "12" = round(km_st$surv[1], 3),
+    "36" = round(km_st$surv[2], 3),
+    "60" = round(km_st$surv[3], 3)
+  )
+}
 
 cohort_summary <- list(
   training_cohort = list(
@@ -320,7 +399,8 @@ cohort_summary <- list(
       "1_year" = round(km_s$surv[1], 4),
       "3_year" = round(km_s$surv[2], 4),
       "5_year" = round(km_s$surv[3], 4)
-    )
+    ),
+    stage_km_benchmarks = stage_km_list
   ),
   covariate_distributions = list(
     age = list(
@@ -346,20 +426,34 @@ cohort_summary <- list(
 write(toJSON(cohort_summary, pretty = TRUE, auto_unbox = TRUE, digits = 6), "artifacts/training_cohort_summary.json")
 cat("Saved artifacts/training_cohort_summary.json\n")
 
-# 9. Export Model Metadata JSON
+# 9. Export Model Metadata JSON (syncing Clinical_Cox held-out metrics when present)
+c_ind_ho <- 0.7910
+auc_ho <- 0.7816
+brier_ho <- 0.1192
+if (file.exists("artifacts/held_out_summary.csv")) {
+  ho_df <- read.csv("artifacts/held_out_summary.csv", stringsAsFactors = FALSE)
+  cc_row <- ho_df[ho_df$Model == "Clinical_Cox", ]
+  if (nrow(cc_row) == 1) {
+    parse_mean <- function(s) as.numeric(sub(" .*", "", s))
+    c_ind_ho <- parse_mean(cc_row$C_Index)
+    auc_ho <- parse_mean(cc_row$AUC_5yr)
+    brier_ho <- parse_mean(cc_row$Brier_5yr)
+  }
+}
+
 meta_artifact <- list(
   project = "tcga-survival-service",
   version = "2.0.0",
   task = "Uncertainty-Calibrated Overall Survival & PAM50 Triage in TCGA-BRCA",
   framework = "FastAPI + R survival/glmnet export + pure-NumPy Conformal Risk Control",
-  model_type = "Cox Proportional Hazards + IPCW Conformal LPB + RAPS PAM50 Triage",
+  model_type = "Cox Proportional Hazards + Conditional-IPCW Conformal LPB + 5-fold Cross-Conformal PAM50 Triage",
   training_date = as.character(Sys.Date()),
   disclaimer = "Research prototype on public TCGA data only. Not a clinical tool. Not for medical diagnosis or treatment planning.",
   features = names(coef_list),
   performance = list(
-    mean_held_out_c_index = 0.7910,
-    mean_held_out_5yr_auc = 0.7816,
-    mean_held_out_5yr_brier = 0.1495
+    mean_held_out_c_index = c_ind_ho,
+    mean_held_out_5yr_auc = auc_ho,
+    mean_held_out_5yr_brier = brier_ho
   )
 )
 write(toJSON(meta_artifact, pretty = TRUE, auto_unbox = TRUE, digits = 6), "artifacts/model_metadata.json")

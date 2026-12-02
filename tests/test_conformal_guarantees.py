@@ -111,15 +111,18 @@ def test_predict_alpha_ordering_and_validation():
         "pam50": "Luminal A",
         "gene_signature_score": 0.0,
     }
+    r80 = client.post("/predict", json={**base, "alpha": 0.20})
     r90 = client.post("/predict", json={**base, "alpha": 0.10})
     r95 = client.post("/predict", json={**base, "alpha": 0.05})
+    assert r80.status_code == 200
     assert r90.status_code == 200
     assert r95.status_code == 200
 
-    d90, d95 = r90.json(), r95.json()
+    d80, d90, d95 = r80.json(), r90.json(), r95.json()
     assert d90["conformal_mode"] == "exchangeable_ipcw"
     assert d90["effective_alpha"] == 0.10
-    assert d95["conformal_lpb_months"] <= d90["conformal_lpb_months"]
+    assert d95["conformal_lpb_months"] <= d90["conformal_lpb_months"] <= d80["conformal_lpb_months"]
+    assert d80["conformal_lpb_months"] <= d80["cox_rmst_60_months"] <= 60.0
     assert d90["conformal_lpb_months"] <= d90["cox_rmst_60_months"] <= 60.0
 
     bad = client.post("/predict", json={**base, "alpha": 0.15})

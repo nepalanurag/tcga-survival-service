@@ -132,7 +132,7 @@ class FixedHorizonIPCWConformalSurvival:
             raise RuntimeError("Calibrate must run before predict_lower_bound.")
         if np.isinf(self.q_eta):
             return np.zeros_like(predicted_rmst, dtype=float)
-        return np.clip(predicted_rmst - self.q_eta, 0.0, self.horizon)
+        return np.clip(predicted_rmst - self.q_eta, 0.0, np.minimum(self.horizon, predicted_rmst))
 
 
 def evaluate_lpb_coverage(

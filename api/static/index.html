@@ -661,7 +661,7 @@
 
         <!-- Provenance Line -->
         <footer class="provenance-line">
-          <span>Model: Stratified Cox Proportional Hazards (TCGA-BRCA, n = 662, 67 deaths).</span>
+          <span>Model: Cox Proportional Hazards (TCGA-BRCA, n = 662, 67 deaths).</span>
           <span>Research prototype for quantitative validation. Not for clinical diagnosis.</span>
         </footer>
       </section>
@@ -669,12 +669,12 @@
   </div>
 
   <script>
-    // Empirical TCGA-BRCA Kaplan-Meier survival estimates by pathologic stage
-    const KM_DATA = {
-      "Stage I": { 12: 0.991, 36: 0.952, 60: 0.912 },
-      "Stage II": { 12: 0.985, 36: 0.914, 60: 0.835 },
-      "Stage III": { 12: 0.962, 36: 0.824, 60: 0.718 },
-      "Stage IV": { 12: 0.650, 36: 0.350, 60: 0.150 }
+    // Empirical TCGA-BRCA primary cohort (N = 1059 staged) Kaplan-Meier estimates; hydrated from /health
+    let KM_DATA = {
+      "Stage I": { 12: 0.994, 36: 0.969, 60: 0.911 },
+      "Stage II": { 12: 0.989, 36: 0.931, 60: 0.855 },
+      "Stage III": { 12: 0.963, 36: 0.808, 60: 0.727 },
+      "Stage IV": { 12: 0.719, 36: 0.472, 60: 0.270 }
     };
 
     const PRESETS = {
@@ -952,8 +952,8 @@
         tbody.appendChild(tr);
       });
 
-      // 3. Render chart
-      renderChart(data.survival_curve, kmStage, lpbMo);
+      // 3. Render chart (hide green LPB marker when model abstains out-of-support)
+      renderChart(data.survival_curve, kmStage, cMode === "abstained_out_of_support" ? null : lpbMo);
     }
 
     function renderChart(curve, kmStage, lpbMonths = null) {
@@ -1175,8 +1175,20 @@
       }
     });
 
-    // Initial load
-    window.addEventListener("DOMContentLoaded", () => {
+    // Initial load: hydrate empirical stage KM benchmarks from /health, then run default preset
+    window.addEventListener("DOMContentLoaded", async () => {
+      try {
+        const hRes = await fetch("/health");
+        if (hRes.ok) {
+          const hData = await hRes.json();
+          const stKm = hData?.training_cohort?.stage_km_benchmarks;
+          if (stKm && stKm["Stage IV"]) {
+            KM_DATA = stKm;
+          }
+        }
+      } catch (e) {
+        // Keep embedded TCGA-BRCA stage KM fallback if /health fetch is unavailable
+      }
       applyPreset("luminal_a");
     });
   </script>

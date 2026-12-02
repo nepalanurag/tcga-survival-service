@@ -36,9 +36,19 @@ def test_r_to_python_cox_survival_and_rmst_parity():
         s5_diff = abs(res.survival_curve[2].survival_probability - float(row["surv_5yr_r"]))
         rmst_diff = abs(res.cox_rmst_60_months - float(row["rmst_60_r"]))
 
+        ci_diffs = [
+            abs(res.survival_curve[0].lower_ci_95 - float(row["surv_1yr_low_r"])),
+            abs(res.survival_curve[0].upper_ci_95 - float(row["surv_1yr_up_r"])),
+            abs(res.survival_curve[1].lower_ci_95 - float(row["surv_3yr_low_r"])),
+            abs(res.survival_curve[1].upper_ci_95 - float(row["surv_3yr_up_r"])),
+            abs(res.survival_curve[2].lower_ci_95 - float(row["surv_5yr_low_r"])),
+            abs(res.survival_curve[2].upper_ci_95 - float(row["surv_5yr_up_r"])),
+        ]
+
         max_surv_diff = max(max_surv_diff, s1_diff, s3_diff, s5_diff)
         max_rmst_diff = max(max_rmst_diff, rmst_diff)
 
         assert lp_diff < 1e-3, f"LP mismatch: {lp_diff}"
         assert max_surv_diff < 1e-3, f"Survival curve mismatch vs R survfit: {max_surv_diff}"
+        assert max(ci_diffs) < 1e-3, f"Survival 95% CI mismatch vs R survfit: {max(ci_diffs)}"
         assert max_rmst_diff < 2e-2, f"RMST_60 mismatch vs R step integral: {max_rmst_diff}"
