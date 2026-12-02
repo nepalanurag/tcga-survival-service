@@ -1,5 +1,8 @@
 # TCGA-BRCA Conformal Survival & Subtype Service
 
+[![CI](https://github.com/nepalanurag/tcga-survival-service/actions/workflows/ci.yml/badge.svg)](https://github.com/nepalanurag/tcga-survival-service/actions/workflows/ci.yml)
+
+
 Live deployment: https://tcga-survival-service.vercel.app
 
 Prognostic breast cancer survival modeling and PAM50 subtype triage on public TCGA-BRCA clinical and multi-omic data. Offline R scripts handle cohort derivation, proportional hazards testing, penalized gene-group modeling, and artifact export, while a standalone FastAPI service runs pure-NumPy Cox survival curves, exact `survfit` `log-log` 95% confidence intervals, distribution-free conformal bounds, and shift monitoring without calling R at runtime.
